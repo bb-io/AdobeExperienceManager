@@ -3,6 +3,7 @@ using Apps.AEM.Events.Models;
 using Apps.AEM.Models.Dtos;
 using Apps.AEM.Models.Responses;
 using Apps.AEM.Utils;
+using Blackbird.Applications.Sdk.Common;
 using Blackbird.Applications.Sdk.Common.Invocation;
 using Blackbird.Applications.Sdk.Common.Exceptions;
 using Blackbird.Applications.Sdk.Common.Polling;
@@ -19,9 +20,9 @@ public class ContentPollingList(InvocationContext invocationContext) : Invocable
     private const string ContentDamRoot = "/content/dam";
     private const string FragmentsEndpoint = "/adobe/sites/cf/fragments";
 
-    [PollingEvent("On content created or updated", Description = "A polling event that periodically checks for new or updated content. If any content is found, the event is triggered.")]
-    [BlueprintEventDefinition(BlueprintEvent.ContentCreatedOrUpdatedMultiple)]
-    public async Task<PollingEventResponse<ContentMemory, SearchContentResponse>> OnContentCreatedOrUpdated(
+    [PollingEvent("On content created or updated", Description = "Periodically checks for new or updated content. Each content item starts its own flight."), MultipleEvents]
+    [BlueprintEventDefinition(BlueprintEvent.ContentCreatedOrUpdated)]
+    public async Task<PollingEventResponse<ContentMemory, List<ContentResponse>>> OnContentCreatedOrUpdated(
         PollingEventRequest<ContentMemory> request,
         [PollingEventParameter] OnContentCreatedOrUpdatedRequest optionalRequests)
     {
@@ -59,13 +60,13 @@ public class ContentPollingList(InvocationContext invocationContext) : Invocable
         return new()
         {
             FlyBird = createdAndUpdatedContent.Count > 0,
-            Result = new(createdAndUpdatedContent),
+            Result = createdAndUpdatedContent.DistinctBy(content => content.ContentId).ToList(),
             Memory = new ContentMemory { LastTriggeredTime = triggerTime }
         };
     }
 
-    [PollingEvent("On tag added", Description = "A polling event that for new content with any of the specified tags. If any content is found, the event is triggered.")]
-    public async Task<PollingEventResponse<TagsMemory, OnTagAddedContentResponse>> OnTagAddedAsync(
+    [PollingEvent("On tag added", Description = "Periodically checks for content that newly has any of the specified tags. Each content item starts its own flight."), MultipleEvents]
+    public async Task<PollingEventResponse<TagsMemory, List<ContentPathResponse>>> OnTagAddedAsync(
         PollingEventRequest<TagsMemory> request,
         [PollingEventParameter] OnTagsAddedRequest input)
     {
@@ -107,7 +108,7 @@ public class ContentPollingList(InvocationContext invocationContext) : Invocable
         var previouslyObservedContent = request.Memory?.ContentWithTagsObserved ?? [];
         var newContentWithTags = contentFound.Except(previouslyObservedContent).ToList();
 
-        var response = new PollingEventResponse<TagsMemory, OnTagAddedContentResponse>
+        var response = new PollingEventResponse<TagsMemory, List<ContentPathResponse>>
         {
             Memory = new TagsMemory
             {
@@ -123,14 +124,14 @@ public class ContentPollingList(InvocationContext invocationContext) : Invocable
         else
         {
             response.FlyBird = newContentWithTags.Any();
-            response.Result = new OnTagAddedContentResponse(newContentWithTags);
+            response.Result = newContentWithTags.Select(path => new ContentPathResponse(path)).ToList();
         }
 
         return response;
     }
 
-    [PollingEvent("On tag added to content fragment", Description = "A polling event that checks for watched tags newly added to content fragments under the specified DAM path.")]
-    public async Task<PollingEventResponse<ContentFragmentTagMemory, OnContentFragmentTagAddedResponse>> OnContentFragmentTagAddedAsync(
+    [PollingEvent("On tag added to content fragment", Description = "Periodically checks for watched tags newly added to content fragments under the specified DAM path. Each content fragment starts its own flight."), MultipleEvents]
+    public async Task<PollingEventResponse<ContentFragmentTagMemory, List<ContentFragmentTagAddedItemResponse>>> OnContentFragmentTagAddedAsync(
         PollingEventRequest<ContentFragmentTagMemory> request,
         [PollingEventParameter] OnContentFragmentTagAddedRequest input)
     {
@@ -159,7 +160,7 @@ public class ContentPollingList(InvocationContext invocationContext) : Invocable
             .SelectMany(state => state.Tags.Select(tag => BuildObservedFragmentTagKey(state.Path, tag)))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var response = new PollingEventResponse<ContentFragmentTagMemory, OnContentFragmentTagAddedResponse>
+        var response = new PollingEventResponse<ContentFragmentTagMemory, List<ContentFragmentTagAddedItemResponse>>
         {
             Memory = new ContentFragmentTagMemory { ObservedFragmentTags = currentSnapshot.ToList() }
         };
@@ -190,13 +191,13 @@ public class ContentPollingList(InvocationContext invocationContext) : Invocable
             .ToList();
 
         response.FlyBird = addedItems.Count > 0;
-        response.Result = new OnContentFragmentTagAddedResponse(addedItems);
+        response.Result = addedItems;
 
         return response;
     }
 
-    [PollingEvent("On property updated", Description = "Triggered when a page under the root path has a specific property updated to match a provided value.")]
-    public async Task<PollingEventResponse<PropertyUpdateMemory, OnPropertyUpdatedResponse>> OnPropertyUpdatedAsync(
+    [PollingEvent("On property updated", Description = "Triggered when a page under the root path has a specific property updated to match a provided value. Each page starts its own flight."), MultipleEvents]
+    public async Task<PollingEventResponse<PropertyUpdateMemory, List<ContentPathResponse>>> OnPropertyUpdatedAsync(
         PollingEventRequest<PropertyUpdateMemory> request,
         [PollingEventParameter] OnPropertyUpdatedRequest input)
     {
@@ -221,7 +222,7 @@ public class ContentPollingList(InvocationContext invocationContext) : Invocable
         var previouslyObserved = new HashSet<string>(request.Memory?.ObservedPaths ?? []);
         var newlyMatchedContent = contentFound.Where(path => !previouslyObserved.Contains(path)).ToList();
 
-        var response = new PollingEventResponse<PropertyUpdateMemory, OnPropertyUpdatedResponse>
+        var response = new PollingEventResponse<PropertyUpdateMemory, List<ContentPathResponse>>
         {
             Memory = new PropertyUpdateMemory
             {
@@ -237,10 +238,7 @@ public class ContentPollingList(InvocationContext invocationContext) : Invocable
         else
         {
             response.FlyBird = newlyMatchedContent.Any();
-            response.Result = new OnPropertyUpdatedResponse
-            {
-                ContentPaths = newlyMatchedContent
-            };
+            response.Result = newlyMatchedContent.Select(path => new ContentPathResponse(path)).ToList();
         }
 
         return response;
