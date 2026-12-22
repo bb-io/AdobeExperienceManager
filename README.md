@@ -10,6 +10,88 @@ AEM (Adobe Experience Manager) is a Content Management System (CMS) that allows 
 
 This app supports connecting to both AEM Cloud and on-premise versions of AEM.
 
+## Install the Blackbird AEM plugin
+
+Before creating a connection in Blackbird, install the plugin.
+
+Both the Maven and [Package Manager](#install-with-package-manager-on-premises-only) installations are available.
+
+### Maven Central for AEM as a Cloud Service (recommended)
+
+In the root `pom.xml`, add this dependency under `<dependencyManagement>` → `<dependencies>`.
+
+```xml
+<dependency>
+  <groupId>io.blackbird</groupId>
+  <artifactId>bb-aem-connector.all</artifactId>
+  <type>zip</type>
+  <version>3.1.0</version>
+</dependency>
+```
+
+In `all/pom.xml`, add the dependency under `<dependencies>`. It inherits the version from the root POM.
+
+```xml
+<dependency>
+  <groupId>io.blackbird</groupId>
+  <artifactId>bb-aem-connector.all</artifactId>
+  <type>zip</type>
+</dependency>
+```
+
+In the same file, add this entry under `<embeddeds>` in the `filevault-package-maven-plugin` configuration.
+
+```xml
+<embedded>
+  <groupId>io.blackbird</groupId>
+  <artifactId>bb-aem-connector.all</artifactId>
+  <type>zip</type>
+  <target>/apps/bb-vendor-packages/application/install</target>
+</embedded>
+```
+
+Include `/apps/bb-vendor-packages/application/install` in the `all` module's `filter.xml`, or set `<target>` to a path the filter already covers. Build and deploy your AEM project.
+
+### Maven Central for AEM on-premises (recommended)
+
+In the root `pom.xml`, add this dependency under `<dependencyManagement>` → `<dependencies>`.
+
+```xml
+<dependency>
+  <groupId>io.blackbird</groupId>
+  <artifactId>bb-aem-connector-onprem.all</artifactId>
+  <type>zip</type>
+  <version>3.1.0</version>
+</dependency>
+```
+
+In `all/pom.xml`, add the dependency under `<dependencies>`. It inherits the version from the root POM.
+
+```xml
+<dependency>
+  <groupId>io.blackbird</groupId>
+  <artifactId>bb-aem-connector-onprem.all</artifactId>
+  <type>zip</type>
+</dependency>
+```
+
+In the same file, add this entry under `<embeddeds>` in the `filevault-package-maven-plugin` configuration.
+
+```xml
+<embedded>
+  <groupId>io.blackbird</groupId>
+  <artifactId>bb-aem-connector-onprem.all</artifactId>
+  <type>zip</type>
+  <target>/apps/bb-vendor-packages/application/install</target>
+</embedded>
+```
+
+Include `/apps/bb-vendor-packages/application/install` in the `all` module's `filter.xml`, or set `<target>` to a path the filter already covers. Build and deploy your AEM project.
+
+### Install from GitHub Packages
+
+You can also install the Blackbird AEM plugin from GitHub Packages. This option requires a GitHub personal access token. Follow the setup instructions for [AEM as a Cloud Service](https://github.com/bb-io/AEM#github-packages) or [AEM on-premises](https://github.com/bb-io/AEM/blob/main-aem-on-prem/README.md#github-packages).
+
 ## Connecting to AEM Cloud
 
 ### Prerequisites for connecting 
@@ -17,7 +99,7 @@ This app supports connecting to both AEM Cloud and on-premise versions of AEM.
 Before connecting to AEM Cloud, ensure you have the following:
 
 - An AEM Cloud instance running and accessible from the Blackbird platform.
-- The Blackbird AEM plugin installed on your AEM instance. Distribution and installation instructions are available [here](https://github.com/bb-io/AEM) (see prerequisites 1–8). An AEM maintainer or developer should perform this installation. If you use the on-premise version, follow [these instructions](https://github.com/bb-io/AEM/blob/main-aem-on-prem/README.md).
+- The Blackbird AEM plugin deployed with your Cloud project.
 - A technical account and a private key created for it, allowing you to obtain a certificate to connect to AEM (after installing the plugin). See the `Steps to Create Technical Account` section below for instructions.
 - The base URL for your AEM environment (e.g., `https://author-xxxx-xxxxx.adobeaemcloud.com`).
 
@@ -55,7 +137,7 @@ Before connecting to AEM Cloud, ensure you have the following:
 Before connecting to AEM on-premise, ensure you have the following:
 
 - An AEM instance running and accessible from the Blackbird platform.
-- The Blackbird AEM plugin installed on your AEM instance. Distribution and installation instructions are available [here](https://github.com/bb-io/AEM) (prerequisites 1–8). An AEM maintainer or developer should perform this installation.
+- The Blackbird AEM plugin installed on your AEM instance.
 - The base URL for your AEM environment (e.g., `https://aem.example.com`).
 - A username and password for the AEM instance. The user must have sufficient permissions to perform the required actions.
 
