@@ -217,10 +217,10 @@ Navigate to your project's translation rules in the `/content` section, click "A
 
 ## Events
 
-- **On content created or updated**: Polling event that periodically checks for new or updated content. If any content is found, the event is triggered.
-- **On tag added**: Periodically checks for new content with specified tags. If any content is found, the event is triggered.
-- **On tag added to content fragment**: A polling event that checks for watched tags newly added to content fragments under the specified DAM path.
-- **On property updated**: Triggered when a page under the root path has a specific property updated to match a provided value.
+- **On content created or updated**: Periodically checks for new or updated content. Each content item starts its own flight.
+- **On tag added**: Periodically checks for content that newly has any of the specified tags. Each content item starts its own flight.
+- **On tag added to content fragment**: Periodically checks for watched tags newly added to content fragments under the specified DAM path. Each content fragment starts its own flight.
+- **On property updated**: Triggered when a page under the root path has a specific property updated to match a provided value. Each page starts its own flight.
 
 > **Note on compatible content**: Blackbird supports all content types in the default page hierarchy: pages, content fragments, experience fragments, assets, etc. Support for ‘Guides’ and ‘DITA’ content is currently in beta.
 
@@ -231,8 +231,8 @@ Below is an example of how to set up a translation workflow with the `AEM` and `
 ![AEM example](docs/images/aem_example.png)
 
 Workflow steps:
-- The `On content created or updated` event is triggered every hour and checks for new or updated content in AEM. If any content is found, the event is triggered.
-- In the loop, the `Download content` action downloads the content from AEM in HTML format.
+- The `On content created or updated` event checks for new or updated content in AEM every hour and starts a separate flight for each content item, so no loop is needed.
+- The `Download content` action downloads the content from AEM in HTML format.
 - The `Translate document` action of the `DeepL` app sends the downloaded content to DeepL for translation.
 - The `Replace using regex` action of the `Blackbird Utilities` app replaces the original path with the target path in the translated content.
 
