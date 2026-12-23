@@ -14,7 +14,7 @@ This app supports connecting to both AEM Cloud and on-premise versions of AEM.
 
 Before creating a connection in Blackbird, install the plugin.
 
-Both the Maven and [Package Manager](#install-with-package-manager-on-premises-only) installations are available.
+We recommend installing the plugin from Maven Central. You can also use [GitHub Packages](#install-from-github-packages).
 
 ### Maven Central for AEM as a Cloud Service (recommended)
 
